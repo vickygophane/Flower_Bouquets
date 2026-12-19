@@ -361,7 +361,7 @@
     <div class="greeting-sub">This is just for you</div>
   </div>
 
-  <!-- Lock Screen (floats right over the live galaxy, stars & sparkles) -->
+  <!-- Lock Screen -->
   <div class="lockscreen" id="lockscreen">
     <div class="lock-header">
       <h1 class="lock-title">Vicky Gophane has a special surprise for you</h1>
@@ -506,7 +506,7 @@
     window.addEventListener('mousemove', onDragMove);
     window.addEventListener('mouseup', onDragEnd);
 
-    // --- Canvas Sizing (slightly smaller scale to fit every smartphone cleanly) ---
+    // --- Canvas Sizing ---
     let W, H, CX, CY, S, isMobile;
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -517,7 +517,7 @@
       canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       CX = W / 2;
-      CY = H * 0.55;
+      CY = H * 0.56;
       S = isMobile
         ? Math.min(W / 440, H / 780) * 0.84
         : Math.min(W, H) * 0.00118;
@@ -528,6 +528,7 @@
     const rand = (a, b) => a + Math.random() * (b - a);
     const TAU = Math.PI * 2;
     const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
 
     // Deep-space galaxy stars
     const stars = Array.from({ length: 240 }, () => ({
@@ -540,7 +541,7 @@
       gold: Math.random() < 0.48
     }));
 
-    // Subtle glowing planets for the galaxy background
+    // Subtle glowing planets
     const planets = [
       { x: 0.16, y: 0.22, r: 16, c1: '#c084fc', c2: '#3b0764', ring: true, sp: 0.18, ph: 0 },
       { x: 0.84, y: 0.26, r: 11, c1: '#fde68a', c2: '#78350f', ring: false, sp: 0.22, ph: 2.1 },
@@ -754,7 +755,7 @@
       );
     }
 
-    // Multiple butterflies (index 0 glides smoothly to kiss the center flower)
+    // Multiple butterflies (index 0 glides smoothly onto the center flower)
     const butterflies = [
       { rx: 190, ry: 60, yOff: -98, speed: 0.68, phase: 0.0, size: 25, flapSp: 14, c1: '#ffd97d', c2: '#a855f7', c3: '#e879f9', dust1: '#fde68a', dust2: '#e879f9' },
       { rx: 220, ry: 76, yOff: -35, speed: -0.52, phase: 2.1, size: 20, flapSp: 16, c1: '#e879f9', c2: '#a855f7', c3: '#fde68a', dust1: '#f0abfc', dust2: '#fcd34d' },
@@ -800,7 +801,6 @@
         const py = pl.y * H + Math.cos(t * pl.sp + pl.ph) * 6;
         const r = pl.r * Math.max(0.7, isMobile ? 0.78 : 1);
 
-        // Atmospheric glow
         const glow = ctx.createRadialGradient(px, py, r * 0.4, px, py, r * 2.4);
         glow.addColorStop(0, pl.c1 + '38');
         glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -809,7 +809,6 @@
         ctx.arc(px, py, r * 2.4, 0, TAU);
         ctx.fill();
 
-        // Planet body
         const body = ctx.createRadialGradient(px - r * 0.3, py - r * 0.3, r * 0.1, px, py, r);
         body.addColorStop(0, pl.c1);
         body.addColorStop(1, pl.c2);
@@ -818,7 +817,6 @@
         ctx.arc(px, py, r, 0, TAU);
         ctx.fill();
 
-        // Ring
         if (pl.ring) {
           ctx.save();
           ctx.translate(px, py);
@@ -923,13 +921,12 @@
     }
 
     function frame(now) {
-      const gt = (now - globalStart) * 0.001; // Always running for lockscreen stars/sparkles/planets
+      const gt = (now - globalStart) * 0.001;
       const t = unlocked ? (now - unlockTime) * 0.001 : gt;
 
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle glowing planets in galaxy background
       drawPlanets(gt);
 
       // Drifting gold & purple bokeh orbs
@@ -951,7 +948,7 @@
         ctx.fill();
       });
 
-      // Twinkling galaxy stars (always visible on front page & flower page)
+      // Twinkling galaxy stars
       stars.forEach(st => {
         const a = st.a * (0.45 + 0.55 * Math.sin(gt * st.sp + st.ph));
         ctx.fillStyle = st.gold ? `rgba(255, 228, 148, ${a})` : `rgba(240, 224, 255, ${a})`;
@@ -960,25 +957,28 @@
         ctx.fill();
       });
 
-      // --- CONTINUOUS, GLITCH-FREE CAMERA & BOUQUET ANIMATION ---
-      // Smooth overlapping sine waves so motion never snaps, stops, or jumps!
+      // --- ONE-WAY SMOOTH ZOOM IN + CONTINUOUS 360° ROUND-AND-ROUND ROTATION ---
+      // Zooms smoothly in on the flowers and butterflies, then STAYS zoomed in forever!
       if (unlocked) {
-        const kissWave = Math.pow(Math.max(0, Math.sin(t * 0.42 - 0.5)), 3.2);
-        const camZoom = 1.08 + 0.36 * Math.sin(t * 0.36) + 0.42 * kissWave;
-        const focusX = Math.sin(t * 0.28) * 28 * S * (1 - kissWave);
-        const focusY = (-40 * S + Math.sin(t * 0.36) * -72 * S) * (1 - kissWave) + (-102 * S) * kissWave;
-        const rotY = t * 0.28; // Endless gentle 360° continuous circulation
+        const zoomProgress = easeOutCubic(Math.min(t / 4.0, 1));
+        const camZoom = lerp(1.0, 1.48, zoomProgress); // Stays at 1.48 permanently (never zooms back out)
+        const focusX = 0;
+        const focusY = lerp(0, -68 * S, zoomProgress); // Smoothly frames the flowers & butterflies
+        const rotY = t * 0.36; // Continuous 360° round-and-round rotation
 
-        if (kissWave > 0.72 && Math.random() < 0.75) {
+        // Hero butterfly gently glides onto the center flower once zoomed in and stays kissing/hovering softly
+        const kissProgress = easeOutCubic(Math.min(Math.max((t - 2.2) / 2.2, 0), 1));
+
+        if (kissProgress > 0.7 && Math.random() < 0.65) {
           const ang = rand(0, TAU);
-          const spd = rand(16, 62);
+          const spd = rand(14, 54);
           kissBurst.push({
             x: 0,
             y: -104 * S,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
             life: 1,
-            size: rand(3.2, 7.8),
+            size: rand(3.0, 7.2),
             color: Math.random() < 0.55 ? '#ffe48a' : '#f0abfc'
           });
         }
@@ -1059,12 +1059,12 @@
         }
         ctx.globalAlpha = 1;
 
-        butterflies.forEach((b, idx) => drawButterfly(b, t, idx === 0 ? kissWave : 0, idx === 0));
+        butterflies.forEach((b, idx) => drawButterfly(b, t, idx === 0 ? kissProgress : 0, idx === 0));
 
         ctx.restore();
       }
 
-      // Rising glowing petals (both front & flowers page)
+      // Rising glowing petals
       floatingPetals.forEach(fp => {
         fp.y -= fp.vy * 0.016;
         fp.x += Math.sin(gt * 1.2 + fp.rot) * 0.0005 + fp.vx * 0.016;
@@ -1082,7 +1082,7 @@
       });
       ctx.globalAlpha = 1;
 
-      // Lots of looping 4-point twinkling sparkles (front page & flowers page)
+      // Abundant 4-point twinkling sparkles
       sparkles.forEach(sp => {
         const pulseA = Math.pow(0.5 + 0.5 * Math.sin(gt * sp.sp + sp.ph), 2.1);
         if (pulseA > 0.05) {
