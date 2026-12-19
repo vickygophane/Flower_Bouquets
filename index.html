@@ -194,17 +194,25 @@
     <p class="msg-text">Grateful for a friend like you</p>
   </div>
 
-  <audio id="bgMusic" src="song.mp3" autoplay loop playsinline></audio>
+  <audio id="bgMusic" src="song.mp3" autoplay loop playsinline preload="auto"></audio>
 
   <script>
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     const bgMusic = document.getElementById('bgMusic');
 
-    const tryPlay = () => bgMusic.play().catch(() => {});
+    // Reliable mobile audio unlock: retries on tap/click until playing
+    const tryPlay = () => {
+      bgMusic.play().then(() => {
+        window.removeEventListener('click', tryPlay);
+        window.removeEventListener('touchstart', tryPlay);
+        window.removeEventListener('keydown', tryPlay);
+      }).catch(() => {});
+    };
     tryPlay();
-    window.addEventListener('pointerdown', tryPlay, { once: true });
-    window.addEventListener('keydown', tryPlay, { once: true });
+    window.addEventListener('click', tryPlay);
+    window.addEventListener('touchstart', tryPlay);
+    window.addEventListener('keydown', tryPlay);
 
     let W, H, CX, CY, S, isMobile;
     function resize() {
@@ -226,7 +234,10 @@
 
     const rand = (a, b) => a + Math.random() * (b - a);
     const TAU = Math.PI * 2;
-    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+    const smoothstep = (e0, e1, x) => {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    };
 
     // Stars
     const stars = Array.from({ length: 180 }, () => ({
@@ -240,10 +251,10 @@
     }));
 
     // 4-point twinkling sparkles
-    const sparkles = Array.from({ length: 44 }, () => ({
-      x: rand(0.06, 0.94),
-      y: rand(0.06, 0.92),
-      size: rand(5, 13),
+    const sparkles = Array.from({ length: 50 }, () => ({
+      x: rand(0.05, 0.95),
+      y: rand(0.05, 0.92),
+      size: rand(5, 14),
       sp: rand(1.1, 3.0),
       ph: rand(0, TAU),
       gold: Math.random() < 0.68
@@ -259,21 +270,21 @@
     ];
 
     // Floating gold & purple bokeh orbs
-    const bokeh = Array.from({ length: 34 }, () => {
+    const bokeh = Array.from({ length: 36 }, () => {
       const isGold = Math.random() < 0.68;
       return {
         x: Math.random(),
         y: Math.random(),
-        r: rand(20, 72),
+        r: rand(20, 74),
         vx: rand(-0.008, 0.008),
         vy: rand(-0.014, -0.003),
-        a: isGold ? rand(0.10, 0.22) : rand(0.09, 0.18),
+        a: isGold ? rand(0.10, 0.24) : rand(0.09, 0.19),
         hue: isGold ? rand(38, 52) : rand(270, 305)
       };
     });
 
     // Rising purple & gold petals
-    const floatingPetals = Array.from({ length: 36 }, () => ({
+    const floatingPetals = Array.from({ length: 38 }, () => ({
       x: rand(0, 1),
       y: rand(0, 1),
       s: rand(3.5, 8.5),
@@ -444,7 +455,7 @@
       );
     }
 
-    // Multiple butterflies
+    // Multiple butterflies (index 0 is the Hero Butterfly for zoom-in)
     const butterflies = [
       { rx: 195, ry: 62, yOff: -98, speed: 0.72, phase: 0.0, size: 25, flapSp: 15, c1: '#ffd97d', c2: '#a855f7', c3: '#e879f9', dust1: '#fde68a', dust2: '#e879f9' },
       { rx: 225, ry: 78, yOff: -35, speed: -0.56, phase: 2.1, size: 21, flapSp: 17, c1: '#e879f9', c2: '#a855f7', c3: '#fde68a', dust1: '#f0abfc', dust2: '#fcd34d' },
@@ -452,6 +463,16 @@
       { rx: 238, ry: 85, yOff: 20, speed: -0.44, phase: 1.2, size: 19, flapSp: 14, c1: '#c084fc', c2: '#7c3aed', c3: '#ffd97d', dust1: '#d8b4fe', dust2: '#fcd34d' },
       { rx: 145, ry: 46, yOff: -60, speed: 1.02, phase: 5.0, size: 16, flapSp: 21, c1: '#f5d0fe', c2: '#d946ef', c3: '#fde047', dust1: '#f5d0fe', dust2: '#fde047' }
     ];
+
+    function getButterflyWorldPos(b, t) {
+      const oa = t * b.speed + b.phase;
+      const mobileFit = isMobile ? 0.82 : 1;
+      return {
+        x: Math.cos(oa) * b.rx * S * mobileFit,
+        y: b.yOff * S + Math.sin(oa * 2) * b.ry * S,
+        oa
+      };
+    }
 
     function drawSparkle(x, y, size, color, alpha) {
       ctx.save();
@@ -470,9 +491,9 @@
 
     function drawSacredHalo(t) {
       ctx.save();
-      ctx.translate(CX, CY - 30 * S);
-      ctx.rotate(t * 0.08);
-      ctx.strokeStyle = 'rgba(255, 224, 130, 0.14)';
+      ctx.translate(0, -30 * S);
+      ctx.rotate(t * 0.14);
+      ctx.strokeStyle = 'rgba(255, 224, 130, 0.16)';
       ctx.lineWidth = 1.2;
 
       const r1 = 225 * S;
@@ -481,7 +502,7 @@
       ctx.stroke();
 
       ctx.setLineDash([4, 10]);
-      ctx.strokeStyle = 'rgba(216, 180, 254, 0.16)';
+      ctx.strokeStyle = 'rgba(216, 180, 254, 0.18)';
       ctx.beginPath();
       ctx.arc(0, 0, r1 * 1.12, 0, TAU);
       ctx.stroke();
@@ -489,33 +510,32 @@
 
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * TAU;
-        drawSparkle(Math.cos(a) * r1, Math.sin(a) * r1, 4.5 * S, '#ffe48a', 0.45);
+        drawSparkle(Math.cos(a) * r1, Math.sin(a) * r1, 4.8 * S, '#ffe48a', 0.55);
       }
       ctx.restore();
     }
 
     function drawButterfly(b, t) {
-      const oa = t * b.speed + b.phase;
-      const mobileFit = isMobile ? 0.82 : 1;
-      const bx = CX + Math.cos(oa) * b.rx * S * mobileFit;
-      const by = CY + b.yOff * S + Math.sin(oa * 2) * b.ry * S;
+      const pos = getButterflyWorldPos(b, t);
+      const bx = pos.x;
+      const by = pos.y;
       const flap = Math.sin(t * b.flapSp + b.phase) * 0.78;
 
-      if (Math.random() < 0.75) {
+      if (Math.random() < 0.8) {
         dust.push({
           x: bx + rand(-5, 5),
           y: by + rand(-5, 5),
           vx: rand(-16, 16),
           vy: rand(-10, 20),
           life: 1,
-          size: rand(1.1, 2.4),
+          size: rand(1.1, 2.5),
           color: Math.random() < 0.5 ? b.dust1 : b.dust2
         });
       }
 
       ctx.save();
       ctx.translate(bx, by);
-      ctx.rotate(Math.sin(oa) * 0.38);
+      ctx.rotate(Math.sin(pos.oa) * 0.38);
       const sz = b.size * S;
 
       const g = ctx.createRadialGradient(0, 0, 2, 0, 0, sz * 2.2);
@@ -592,16 +612,66 @@
         ctx.fill();
       });
 
+      // --- CINEMATIC LOOPING CAMERA TIMELINE (16s cycle) ---
+      // 0s  – 3.5s : Full bouquet overview + smooth 360° intro spin
+      // 3.5s – 7.5s : Zoom in smoothly to the glowing purple flowers
+      // 7.5s – 11.5s: Zoom & track into the hero fluttering butterfly
+      // 11.5s – 16s : Zoom back out + full 360° circulate with sparkling orbit
+      const cycle = t % 16;
+      const heroPos = getButterflyWorldPos(butterflies[0], t);
+
+      let camZoom = 1.0;
+      let focusX = 0;
+      let focusY = 0;
+      let rotY = 0;
+      let sparkleBoost = 0;
+
+      if (cycle < 3.5) {
+        const p = smoothstep(0, 3.5, cycle);
+        camZoom = 1.0;
+        focusX = 0;
+        focusY = 0;
+        rotY = p * TAU;
+      } else if (cycle < 7.5) {
+        // Zoom into the purple flowers
+        const pIn = smoothstep(3.5, 5.2, cycle);
+        const pOut = smoothstep(6.2, 7.5, cycle);
+        const z = pIn * (1 - pOut * 0.45);
+        camZoom = 1.0 + z * 0.92;
+        focusX = 0;
+        focusY = -88 * S * z;
+        rotY = Math.sin(t * 0.7) * 0.25;
+        sparkleBoost = z * 0.6;
+      } else if (cycle < 11.5) {
+        // Zoom into the hero butterfly
+        const pIn = smoothstep(7.5, 9.0, cycle);
+        const pOut = smoothstep(10.5, 11.5, cycle);
+        const z = pIn * (1 - pOut);
+        camZoom = 1.0 + (1 - pOut) * 0.5 + z * 1.15;
+        focusX = heroPos.x * z * 0.78;
+        focusY = heroPos.y * z * 0.78;
+        rotY = Math.sin(t * 0.9) * 0.22;
+        sparkleBoost = 0.7;
+      } else {
+        // Circulate full 360° with heavy sparkle wave
+        const p = smoothstep(11.5, 16.0, cycle);
+        camZoom = 1.0 + Math.sin(p * Math.PI) * 0.14;
+        focusX = 0;
+        focusY = 0;
+        rotY = p * TAU;
+        sparkleBoost = 1.0;
+      }
+
+      // Apply camera transform centered on the bouquet area
+      ctx.save();
+      ctx.translate(CX, CY);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-focusX, -focusY);
+
       // Rotating celestial ring behind bouquet
       drawSacredHalo(t);
 
-      // 360° intro spin over 4.2s, then settles into gentle continuous sway
-      const spinDuration = 4.2;
-      const spinProgress = Math.min(t / spinDuration, 1);
-      const introSpin = easeOutCubic(spinProgress) * TAU;
-      const settleBlend = Math.min(Math.max((t - spinDuration * 0.7) / 2.2, 0), 1);
-      const rotY = introSpin + Math.sin((t - spinDuration * 0.7) * 0.5) * 0.22 * settleBlend;
-
+      // Draw bouquet particles in local world space
       const cosY = Math.cos(rotY);
       const sinY = Math.sin(rotY);
       const floatY = Math.sin(t * 1.1) * 8;
@@ -620,13 +690,13 @@
         const rz = x * sinY + z * cosY;
 
         const persp = 680 / (680 + rz);
-        const px = CX + rx * S * persp;
-        const py = CY + y * S * persp;
+        const px = rx * S * persp;
+        const py = y * S * persp;
 
         const shimmer = Math.max(0, 1 - Math.abs(p.ty - waveY) / 90);
-        const size = p.size * S * persp * (0.9 + shimmer * 0.35);
+        const size = p.size * S * persp * (0.9 + shimmer * 0.35 + sparkleBoost * 0.12);
 
-        ctx.globalAlpha = 0.86 + Math.sin(t * 2.6 + p.ph) * 0.12 + shimmer * 0.08;
+        ctx.globalAlpha = Math.min(1, 0.86 + Math.sin(t * 2.6 + p.ph) * 0.12 + shimmer * 0.08);
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(px, py, Math.max(0.85, size), 0, TAU);
@@ -634,7 +704,39 @@
       }
       ctx.globalAlpha = 1;
 
-      // Rising glowing petals
+      // Extra orbiting sparkles during circulation phase
+      if (sparkleBoost > 0.15) {
+        const orbitCount = 14;
+        for (let k = 0; k < orbitCount; k++) {
+          const ang = t * 1.8 + (k / orbitCount) * TAU;
+          const rad = (175 + Math.sin(t * 2.4 + k) * 35) * S;
+          const sx = Math.cos(ang) * rad;
+          const sy = Math.sin(ang) * rad * 0.65 - 40 * S;
+          drawSparkle(sx, sy, (6 + Math.sin(t * 5 + k) * 3) * S, k % 2 === 0 ? '#ffe48a' : '#f0abfc', sparkleBoost * 0.9);
+        }
+      }
+
+      // Fairy dust trail (in bouquet space so it zooms with butterflies)
+      for (let i = dust.length - 1; i >= 0; i--) {
+        const d = dust[i];
+        d.x += d.vx * 0.016;
+        d.y += d.vy * 0.016;
+        d.life -= 0.018;
+        if (d.life <= 0) { dust.splice(i, 1); continue; }
+        ctx.globalAlpha = d.life * 0.92;
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size * d.life, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Draw butterflies in bouquet space
+      butterflies.forEach(b => drawButterfly(b, t));
+
+      ctx.restore(); // End camera transform
+
+      // Rising glowing petals (screen space)
       floatingPetals.forEach(fp => {
         fp.y -= fp.vy * 0.016;
         fp.x += Math.sin(t * 1.2 + fp.rot) * 0.0005 + fp.vx * 0.016;
@@ -652,7 +754,7 @@
       });
       ctx.globalAlpha = 1;
 
-      // 4-point twinkling sparkles
+      // 4-point twinkling sparkles across screen
       sparkles.forEach(sp => {
         const pulseA = Math.pow(0.5 + 0.5 * Math.sin(t * sp.sp + sp.ph), 2.4);
         if (pulseA > 0.08) {
@@ -672,7 +774,7 @@
         const anchorPulse = 0.6 + 0.4 * Math.sin(t * 2.8 + idx * 1.57);
         drawSparkle(c.x, c.y, (11 + anchorPulse * 7) * Math.max(0.75, S), idx % 2 === 0 ? '#ffe48a' : '#f5d0fe', anchorPulse);
 
-        if (Math.random() < 0.2) {
+        if (Math.random() < 0.24) {
           cornerSparkles.push({
             x: c.x + rand(-6, 6),
             y: c.y + rand(-6, 6),
@@ -696,22 +798,6 @@
         drawSparkle(cs.x, cs.y, cs.size * cs.life, cs.color, cs.life * 0.95);
       }
 
-      // Fairy dust trail
-      for (let i = dust.length - 1; i >= 0; i--) {
-        const d = dust[i];
-        d.x += d.vx * 0.016;
-        d.y += d.vy * 0.016;
-        d.life -= 0.018;
-        if (d.life <= 0) { dust.splice(i, 1); continue; }
-        ctx.globalAlpha = d.life * 0.92;
-        ctx.fillStyle = d.color;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.size * d.life, 0, TAU);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      butterflies.forEach(b => drawButterfly(b, t));
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
