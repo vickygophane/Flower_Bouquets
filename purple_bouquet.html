@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Vicky Gophane's msg for you</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000000;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      background: #000000;
+    }
+
+    /* Fine-art gold corner frames — responsive for mobile & safe areas */
+    .corner {
+      position: fixed;
+      width: clamp(38px, 11vw, 96px);
+      height: clamp(38px, 11vw, 96px);
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0.92;
+      animation: cornerPulse 4s ease-in-out infinite alternate;
+    }
+    .corner::before,
+    .corner::after {
+      content: '';
+      position: absolute;
+      box-shadow: 0 0 12px rgba(255, 215, 100, 0.55);
+    }
+    .corner .diamond {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #ffe799;
+      transform: rotate(45deg);
+      box-shadow: 0 0 10px #ffd86b, 0 0 20px rgba(232, 121, 249, 0.65);
+    }
+
+    .corner.tl { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); }
+    .corner.tl::before { top: 0; left: 0; width: 100%; height: 1.5px; background: linear-gradient(90deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.tl::after { top: 0; left: 0; width: 1.5px; height: 100%; background: linear-gradient(180deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.tl .diamond { top: -2.5px; left: -2.5px; }
+
+    .corner.tr { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); animation-delay: 1s; }
+    .corner.tr::before { top: 0; right: 0; width: 100%; height: 1.5px; background: linear-gradient(270deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.tr::after { top: 0; right: 0; width: 1.5px; height: 100%; background: linear-gradient(180deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.tr .diamond { top: -2.5px; right: -2.5px; }
+
+    .corner.bl { bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); animation-delay: 2s; }
+    .corner.bl::before { bottom: 0; left: 0; width: 100%; height: 1.5px; background: linear-gradient(90deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.bl::after { bottom: 0; left: 0; width: 1.5px; height: 100%; background: linear-gradient(0deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.bl .diamond { bottom: -2.5px; left: -2.5px; }
+
+    .corner.br { bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); animation-delay: 3s; }
+    .corner.br::before { bottom: 0; right: 0; width: 100%; height: 1.5px; background: linear-gradient(270deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.br::after { bottom: 0; right: 0; width: 1.5px; height: 100%; background: linear-gradient(0deg, #ffe799, rgba(217, 175, 72, 0.06)); }
+    .corner.br .diamond { bottom: -2.5px; right: -2.5px; }
+
+    @keyframes cornerPulse {
+      0% { opacity: 0.52; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1.03); }
+    }
+
+    /* Frosted glass card anchored cleanly below the bouquet */
+    .message-card {
+      position: fixed;
+      left: 50%;
+      bottom: max(28px, env(safe-area-inset-bottom) + 18px);
+      transform: translateX(-50%);
+      width: min(88vw, 440px);
+      padding: 18px 22px 18px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 12;
+      background: linear-gradient(155deg, rgba(24, 14, 34, 0.72), rgba(8, 5, 12, 0.88));
+      border: 1px solid rgba(255, 220, 128, 0.42);
+      border-radius: 18px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 16px 44px rgba(0, 0, 0, 0.96),
+        0 0 28px rgba(168, 85, 247, 0.14),
+        inset 0 1px 0 rgba(255, 240, 190, 0.25);
+      opacity: 0;
+      animation:
+        cardReveal 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1.8s forwards,
+        cardFloat 5s ease-in-out 3.4s infinite;
+    }
+
+    .sender-line {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(0.68rem, 2.7vw, 0.86rem);
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      background: linear-gradient(
+        110deg,
+        #8a6d3b 0%,
+        #ffd97d 30%,
+        #ffffff 50%,
+        #ffe49e 70%,
+        #8a6d3b 100%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: iphoneShimmer 3.1s linear infinite;
+      margin-bottom: 8px;
+    }
+
+    .divider {
+      width: 100px;
+      height: 1px;
+      margin: 0 auto 10px;
+      background: linear-gradient(90deg, transparent, rgba(255, 224, 130, 0.9), transparent);
+      position: relative;
+    }
+    .divider::after {
+      content: '✦';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -52%);
+      color: #ffe48a;
+      font-size: 10px;
+      text-shadow: 0 0 8px #ffd86b;
+      background: rgba(14, 9, 20, 0.95);
+      padding: 0 6px;
+    }
+
+    .msg-text {
+      font-size: clamp(1.25rem, 5.2vw, 1.72rem);
+      line-height: 1.3;
+      font-style: italic;
+      font-weight: 600;
+      color: #f8efff;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 18px rgba(192, 132, 252, 0.55), 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    @keyframes iphoneShimmer {
+      0% { background-position: 180% 50%; }
+      100% { background-position: -60% 50%; }
+    }
+
+    @keyframes cardReveal {
+      0% { opacity: 0; transform: translate(-50%, 20px) scale(0.95); filter: blur(6px); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes cardFloat {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -5px); }
+    }
+
+    @media (min-width: 768px) {
+      .message-card {
+        bottom: 6vh;
+        padding: 20px 28px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <!-- Luxury 4-corner filigree frames -->
+  <div class="corner tl"><span class="diamond"></span></div>
+  <div class="corner tr"><span class="diamond"></span></div>
+  <div class="corner bl"><span class="diamond"></span></div>
+  <div class="corner br"><span class="diamond"></span></div>
+
+  <!-- Updated Friendship Message Card -->
+  <div class="message-card">
+    <div class="sender-line">Vicky Gophane's msg for you</div>
+    <div class="divider"></div>
+    <p class="msg-text">Grateful for a friend like you</p>
+  </div>
+
+  <audio id="bgMusic" src="song.mp3" autoplay loop playsinline></audio>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const bgMusic = document.getElementById('bgMusic');
+
+    const tryPlay = () => bgMusic.play().catch(() => {});
+    tryPlay();
+    window.addEventListener('pointerdown', tryPlay, { once: true });
+    window.addEventListener('keydown', tryPlay, { once: true });
+
+    let W, H, CX, CY, S, isMobile;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      isMobile = W < 680;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      CX = W / 2;
+      CY = isMobile ? H * 0.36 : H * 0.39;
+      S = isMobile
+        ? Math.min(W / 440, H / 820) * 0.92
+        : Math.min(W, H) * 0.00122;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const TAU = Math.PI * 2;
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+
+    // Stars
+    const stars = Array.from({ length: 180 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: rand(0.5, 1.8),
+      a: rand(0.25, 0.88),
+      sp: rand(0.6, 2.5),
+      ph: rand(0, TAU),
+      gold: Math.random() < 0.45
+    }));
+
+    // 4-point twinkling sparkles
+    const sparkles = Array.from({ length: 44 }, () => ({
+      x: rand(0.06, 0.94),
+      y: rand(0.06, 0.92),
+      size: rand(5, 13),
+      sp: rand(1.1, 3.0),
+      ph: rand(0, TAU),
+      gold: Math.random() < 0.68
+    }));
+
+    // Corner sparkle bursts
+    const cornerSparkles = [];
+    const cornerAnchors = [
+      () => ({ x: 18, y: 18, dx: 1, dy: 1 }),
+      () => ({ x: W - 18, y: 18, dx: -1, dy: 1 }),
+      () => ({ x: 18, y: H - 18, dx: 1, dy: -1 }),
+      () => ({ x: W - 18, y: H - 18, dx: -1, dy: -1 })
+    ];
+
+    // Floating gold & purple bokeh orbs
+    const bokeh = Array.from({ length: 34 }, () => {
+      const isGold = Math.random() < 0.68;
+      return {
+        x: Math.random(),
+        y: Math.random(),
+        r: rand(20, 72),
+        vx: rand(-0.008, 0.008),
+        vy: rand(-0.014, -0.003),
+        a: isGold ? rand(0.10, 0.22) : rand(0.09, 0.18),
+        hue: isGold ? rand(38, 52) : rand(270, 305)
+      };
+    });
+
+    // Rising purple & gold petals
+    const floatingPetals = Array.from({ length: 36 }, () => ({
+      x: rand(0, 1),
+      y: rand(0, 1),
+      s: rand(3.5, 8.5),
+      vy: rand(0.022, 0.06),
+      vx: rand(-0.012, 0.012),
+      rot: rand(0, TAU),
+      vrot: rand(-1.5, 1.5),
+      a: rand(0.32, 0.8),
+      hue: Math.random() < 0.3 ? rand(42, 52) : rand(268, 308)
+    }));
+
+    // 3D Bouquet particles
+    const pts = [];
+    const dust = [];
+
+    function pushPt(x, y, z, color, size, group) {
+      pts.push({
+        tx: x, ty: y, tz: z,
+        color, size, group,
+        ph: rand(0, TAU),
+        ang: rand(0, TAU)
+      });
+    }
+
+    // BLACK & GOLD Wrapping Paper Cone
+    for (let i = 0; i < 2800; i++) {
+      const u = Math.random();
+      const a = rand(0, TAU);
+      const r = 15 + Math.pow(u, 0.92) * 190;
+      const wave = Math.sin(a * 7 + u * 2.5) * 11 * u;
+      const x = Math.cos(a) * (r + wave);
+      const z = Math.sin(a) * (r + wave) * 0.64;
+      const y = 260 - u * 280 - (Math.sin(a) < 0 ? 18 * u : 0);
+
+      const isGoldRim = u > 0.92 || u < 0.06;
+      const isGoldSeam = Math.abs(Math.sin(a * 3.5 + u * 2.2)) > 0.91;
+      const isGoldSpeck = Math.random() < 0.11;
+
+      let color, size;
+      if (isGoldRim) {
+        const gBright = rand(0.88, 1.0);
+        color = `rgb(${(255 * gBright)|0},${(218 * gBright)|0},${(104 * gBright)|0})`;
+        size = rand(1.8, 3.0);
+      } else if (isGoldSeam || isGoldSpeck) {
+        color = `rgb(${rand(220, 255)|0},${rand(178, 222)|0},${rand(72, 128)|0})`;
+        size = rand(1.4, 2.6);
+      } else {
+        const sheen = (z > 0 ? 0.55 : 0.15) + u * 0.35 + Math.max(0, Math.cos(a - 0.8)) * 0.35;
+        const base = Math.min(110, Math.max(38, 40 + sheen * 56 + rand(-6, 6))) | 0;
+        color = `rgb(${base + 8},${base + 2},${base + 10})`;
+        size = rand(1.4, 2.5);
+      }
+      pushPt(x, y, z, color, size, 'wrap');
+    }
+
+    // GOLD Satin Ribbon Bow
+    for (let i = 0; i < 460; i++) {
+      const t = rand(0, TAU);
+      const side = i % 2 === 0 ? -1 : 1;
+      const lx = side * (Math.abs(Math.sin(t)) * 56 + 8);
+      const ly = 174 + Math.sin(t * 2) * 20 + rand(-4, 4);
+      const lz = 42 + Math.cos(t) * 12;
+      const hi = Math.random() < 0.4;
+      const col = hi
+        ? 'rgb(255, 245, 185)'
+        : `rgb(${rand(225, 255)|0},${rand(178, 215)|0},${rand(68, 112)|0})`;
+      pushPt(lx, ly, lz, col, rand(1.6, 2.8), 'ribbon');
+    }
+    // Gold Ribbon Tails
+    for (let i = 0; i < 240; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const u = Math.random();
+      pushPt(
+        side * (10 + u * 48 + Math.sin(u * 5) * 7),
+        182 + u * 84,
+        44 + u * 10,
+        Math.random() < 0.35 ? 'rgb(255, 238, 170)' : 'rgb(235, 188, 78)',
+        rand(1.4, 2.4),
+        'ribbon'
+      );
+    }
+
+    // PURPLE Lilies
+    function addLily(cx, cy, cz, scale, tiltX, tiltZ) {
+      for (let p = 0; p < 6; p++) {
+        const baseA = (p / 6) * TAU + (p % 2) * 0.08;
+        for (let i = 0; i < 180; i++) {
+          const u = Math.pow(Math.random(), 0.72);
+          const v = rand(-1, 1);
+          const width = Math.sin(u * Math.PI) * (0.43 - u * 0.14) * scale;
+          const len = u * scale;
+          const lx = Math.cos(baseA) * len - Math.sin(baseA) * (v * width);
+          const lz = Math.sin(baseA) * len + Math.cos(baseA) * (v * width);
+          const ly = -Math.sin(u * Math.PI * 0.85) * (scale * 0.36) + u * u * (scale * 0.16) - (1 - v * v) * 4;
+
+          const y1 = ly * Math.cos(tiltX) - lz * Math.sin(tiltX);
+          const z1 = ly * Math.sin(tiltX) + lz * Math.cos(tiltX);
+          const x2 = lx * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);
+          const y2 = lx * Math.sin(tiltZ) + y1 * Math.cos(tiltZ);
+
+          const edge = Math.abs(v);
+          let r, g, b;
+          if (u < 0.24) {
+            r = 252; g = 236; b = 255;
+          } else if (u < 0.64) {
+            r = 204 + (1 - edge) * 48;
+            g = 96 + (1 - edge) * 95;
+            b = 255;
+          } else {
+            r = 148 + (1 - edge) * 58;
+            g = 46 + (1 - edge) * 60;
+            b = 238 + (1 - edge) * 17;
+          }
+          if (u > 0.18 && u < 0.56 && Math.random() < 0.13) {
+            r = 90; g = 18; b = 142;
+          }
+          pushPt(cx + x2, cy + y2, cz + z1, `rgb(${r|0},${g|0},${b|0})`, rand(1.4, 2.8), 'flower');
+        }
+      }
+      // Golden stamens
+      for (let s = 0; s < 5; s++) {
+        const ang = (s / 5) * TAU;
+        for (let k = 0; k < 11; k++) {
+          const u = k / 11;
+          pushPt(
+            cx + Math.cos(ang) * u * scale * 0.28,
+            cy - u * scale * 0.42,
+            cz + Math.sin(ang) * u * scale * 0.28,
+            k >= 9 ? 'rgb(255, 228, 120)' : 'rgb(245, 200, 255)',
+            k >= 9 ? rand(2.2, 3.1) : rand(1.1, 1.8),
+            'flower'
+          );
+        }
+      }
+    }
+
+    const rings = [
+      { count: 1, r: 0, y: -102, scale: 64, tilt: 0.16 },
+      { count: 5, r: 74, y: -76, scale: 58, tilt: 0.48 },
+      { count: 8, r: 132, y: -32, scale: 53, tilt: 0.72 }
+    ];
+    rings.forEach(ring => {
+      for (let i = 0; i < ring.count; i++) {
+        const a = (i / ring.count) * TAU + ring.r * 0.01;
+        addLily(
+          Math.cos(a) * ring.r,
+          ring.y + Math.sin(a * 2) * 8,
+          Math.sin(a) * ring.r * 0.65,
+          ring.scale,
+          Math.sin(a) * ring.tilt,
+          -Math.cos(a) * ring.tilt
+        );
+      }
+    });
+
+    // Baby's breath sparkles (gold + lavender)
+    for (let i = 0; i < 460; i++) {
+      const a = rand(0, TAU);
+      const r = rand(40, 204);
+      const isGold = Math.random() < 0.38;
+      pushPt(
+        Math.cos(a) * r,
+        rand(-150, 28),
+        Math.sin(a) * r * 0.62,
+        isGold ? 'rgb(255, 226, 130)' : (Math.random() < 0.5 ? 'rgb(248, 236, 255)' : 'rgb(218, 182, 255)'),
+        rand(1.1, 2.5),
+        'gypso'
+      );
+    }
+
+    // Multiple butterflies
+    const butterflies = [
+      { rx: 195, ry: 62, yOff: -98, speed: 0.72, phase: 0.0, size: 25, flapSp: 15, c1: '#ffd97d', c2: '#a855f7', c3: '#e879f9', dust1: '#fde68a', dust2: '#e879f9' },
+      { rx: 225, ry: 78, yOff: -35, speed: -0.56, phase: 2.1, size: 21, flapSp: 17, c1: '#e879f9', c2: '#a855f7', c3: '#fde68a', dust1: '#f0abfc', dust2: '#fcd34d' },
+      { rx: 165, ry: 52, yOff: -145, speed: 0.88, phase: 4.2, size: 18, flapSp: 19, c1: '#fef08a', c2: '#c084fc', c3: '#f472b6', dust1: '#fef08a', dust2: '#f9a8d4' },
+      { rx: 238, ry: 85, yOff: 20, speed: -0.44, phase: 1.2, size: 19, flapSp: 14, c1: '#c084fc', c2: '#7c3aed', c3: '#ffd97d', dust1: '#d8b4fe', dust2: '#fcd34d' },
+      { rx: 145, ry: 46, yOff: -60, speed: 1.02, phase: 5.0, size: 16, flapSp: 21, c1: '#f5d0fe', c2: '#d946ef', c3: '#fde047', dust1: '#f5d0fe', dust2: '#fde047' }
+    ];
+
+    function drawSparkle(x, y, size, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, -size);
+      ctx.quadraticCurveTo(0, 0, size, 0);
+      ctx.quadraticCurveTo(0, 0, 0, size);
+      ctx.quadraticCurveTo(0, 0, -size, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -size);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSacredHalo(t) {
+      ctx.save();
+      ctx.translate(CX, CY - 30 * S);
+      ctx.rotate(t * 0.08);
+      ctx.strokeStyle = 'rgba(255, 224, 130, 0.14)';
+      ctx.lineWidth = 1.2;
+
+      const r1 = 225 * S;
+      ctx.beginPath();
+      ctx.arc(0, 0, r1, 0, TAU);
+      ctx.stroke();
+
+      ctx.setLineDash([4, 10]);
+      ctx.strokeStyle = 'rgba(216, 180, 254, 0.16)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r1 * 1.12, 0, TAU);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU;
+        drawSparkle(Math.cos(a) * r1, Math.sin(a) * r1, 4.5 * S, '#ffe48a', 0.45);
+      }
+      ctx.restore();
+    }
+
+    function drawButterfly(b, t) {
+      const oa = t * b.speed + b.phase;
+      const mobileFit = isMobile ? 0.82 : 1;
+      const bx = CX + Math.cos(oa) * b.rx * S * mobileFit;
+      const by = CY + b.yOff * S + Math.sin(oa * 2) * b.ry * S;
+      const flap = Math.sin(t * b.flapSp + b.phase) * 0.78;
+
+      if (Math.random() < 0.75) {
+        dust.push({
+          x: bx + rand(-5, 5),
+          y: by + rand(-5, 5),
+          vx: rand(-16, 16),
+          vy: rand(-10, 20),
+          life: 1,
+          size: rand(1.1, 2.4),
+          color: Math.random() < 0.5 ? b.dust1 : b.dust2
+        });
+      }
+
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(Math.sin(oa) * 0.38);
+      const sz = b.size * S;
+
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, sz * 2.2);
+      g.addColorStop(0, b.c1 + '88');
+      g.addColorStop(0.5, b.c2 + '33');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, sz * 2.2, 0, TAU);
+      ctx.fill();
+
+      [-1, 1].forEach(side => {
+        ctx.save();
+        ctx.scale(side * (0.26 + Math.abs(flap) * 0.84), 1);
+        const wg = ctx.createLinearGradient(0, -sz, sz * 1.4, sz * 0.8);
+        wg.addColorStop(0, b.c1);
+        wg.addColorStop(0.52, b.c2);
+        wg.addColorStop(1, b.c3);
+        ctx.fillStyle = wg;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(sz * 0.6, -sz * 1.38, sz * 1.62, -sz * 0.9, sz * 1.25, -sz * 0.05);
+        ctx.bezierCurveTo(sz * 0.8, sz * 0.2, sz * 0.3, sz * 0.1, 0, 0);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(0, 2);
+        ctx.bezierCurveTo(sz * 0.72, sz * 0.15, sz * 1.05, sz * 0.85, sz * 0.48, sz * 1.08);
+        ctx.bezierCurveTo(sz * 0.15, sz * 1.12, 0, sz * 0.55, 0, 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.fillStyle = '#0f0a14';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 2.2 * S, (b.size * 0.4) * S, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const start = performance.now();
+    function frame(now) {
+      const t = (now - start) * 0.001;
+
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      // Drifting gold & purple bokeh orbs
+      bokeh.forEach(b => {
+        b.x += b.vx * 0.016;
+        b.y += b.vy * 0.016;
+        if (b.y < -0.15) { b.y = 1.15; b.x = Math.random(); }
+        if (b.x < -0.1) b.x = 1.1;
+        if (b.x > 1.1) b.x = -0.1;
+        const bx = b.x * W;
+        const by = b.y * H;
+        const grad = ctx.createRadialGradient(bx, by, 1, bx, by, b.r * S * 1.5);
+        grad.addColorStop(0, `hsla(${b.hue}, 95%, 74%, ${b.a})`);
+        grad.addColorStop(0.55, `hsla(${b.hue}, 90%, 62%, ${b.a * 0.4})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r * S * 1.5, 0, TAU);
+        ctx.fill();
+      });
+
+      // Twinkling stars
+      stars.forEach(st => {
+        const a = st.a * (0.45 + 0.55 * Math.sin(t * st.sp + st.ph));
+        ctx.fillStyle = st.gold ? `rgba(255, 228, 148, ${a})` : `rgba(240, 224, 255, ${a})`;
+        ctx.beginPath();
+        ctx.arc(st.x * W, st.y * H, st.r, 0, TAU);
+        ctx.fill();
+      });
+
+      // Rotating celestial ring behind bouquet
+      drawSacredHalo(t);
+
+      // 360° intro spin over 4.2s, then settles into gentle continuous sway
+      const spinDuration = 4.2;
+      const spinProgress = Math.min(t / spinDuration, 1);
+      const introSpin = easeOutCubic(spinProgress) * TAU;
+      const settleBlend = Math.min(Math.max((t - spinDuration * 0.7) / 2.2, 0), 1);
+      const rotY = introSpin + Math.sin((t - spinDuration * 0.7) * 0.5) * 0.22 * settleBlend;
+
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const floatY = Math.sin(t * 1.1) * 8;
+      const waveY = Math.sin(t * 0.9) * 160;
+
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const breath = Math.sin(t * 2.1 + p.ph) * (p.group === 'flower' ? 2.5 : 1.0);
+        const swirl = Math.cos(t * 1.3 + p.ang) * (p.group === 'gypso' ? 4.0 : 0.7);
+
+        const x = p.tx + swirl;
+        const y = p.ty + floatY + breath;
+        const z = p.tz;
+
+        const rx = x * cosY - z * sinY;
+        const rz = x * sinY + z * cosY;
+
+        const persp = 680 / (680 + rz);
+        const px = CX + rx * S * persp;
+        const py = CY + y * S * persp;
+
+        const shimmer = Math.max(0, 1 - Math.abs(p.ty - waveY) / 90);
+        const size = p.size * S * persp * (0.9 + shimmer * 0.35);
+
+        ctx.globalAlpha = 0.86 + Math.sin(t * 2.6 + p.ph) * 0.12 + shimmer * 0.08;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(0.85, size), 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Rising glowing petals
+      floatingPetals.forEach(fp => {
+        fp.y -= fp.vy * 0.016;
+        fp.x += Math.sin(t * 1.2 + fp.rot) * 0.0005 + fp.vx * 0.016;
+        fp.rot += fp.vrot * 0.016;
+        if (fp.y < -0.05) { fp.y = 1.05; fp.x = Math.random(); }
+        ctx.save();
+        ctx.translate(fp.x * W, fp.y * H);
+        ctx.rotate(fp.rot);
+        ctx.globalAlpha = fp.a;
+        ctx.fillStyle = `hsl(${fp.hue}, 90%, 72%)`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, fp.s * S * 1.5, fp.s * S * 0.68, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.globalAlpha = 1;
+
+      // 4-point twinkling sparkles
+      sparkles.forEach(sp => {
+        const pulseA = Math.pow(0.5 + 0.5 * Math.sin(t * sp.sp + sp.ph), 2.4);
+        if (pulseA > 0.08) {
+          drawSparkle(
+            sp.x * W,
+            sp.y * H,
+            sp.size * S * (0.5 + pulseA * 0.85),
+            sp.gold ? '#ffe48a' : '#f0abfc',
+            pulseA * 0.95
+          );
+        }
+      });
+
+      // All 4 corners: anchor glowing star flare + continuous radiating sparkle bursts
+      cornerAnchors.forEach((getPos, idx) => {
+        const c = getPos();
+        const anchorPulse = 0.6 + 0.4 * Math.sin(t * 2.8 + idx * 1.57);
+        drawSparkle(c.x, c.y, (11 + anchorPulse * 7) * Math.max(0.75, S), idx % 2 === 0 ? '#ffe48a' : '#f5d0fe', anchorPulse);
+
+        if (Math.random() < 0.2) {
+          cornerSparkles.push({
+            x: c.x + rand(-6, 6),
+            y: c.y + rand(-6, 6),
+            vx: c.dx * rand(10, 36),
+            vy: c.dy * rand(10, 36),
+            life: 1,
+            size: rand(3.2, 8.5),
+            color: Math.random() < 0.65 ? '#ffe48a' : '#e879f9'
+          });
+        }
+      });
+
+      for (let i = cornerSparkles.length - 1; i >= 0; i--) {
+        const cs = cornerSparkles[i];
+        cs.x += cs.vx * 0.016;
+        cs.y += cs.vy * 0.016;
+        cs.vx *= 0.985;
+        cs.vy *= 0.985;
+        cs.life -= 0.014;
+        if (cs.life <= 0) { cornerSparkles.splice(i, 1); continue; }
+        drawSparkle(cs.x, cs.y, cs.size * cs.life, cs.color, cs.life * 0.95);
+      }
+
+      // Fairy dust trail
+      for (let i = dust.length - 1; i >= 0; i--) {
+        const d = dust[i];
+        d.x += d.vx * 0.016;
+        d.y += d.vy * 0.016;
+        d.life -= 0.018;
+        if (d.life <= 0) { dust.splice(i, 1); continue; }
+        ctx.globalAlpha = d.life * 0.92;
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size * d.life, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      butterflies.forEach(b => drawButterfly(b, t));
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
